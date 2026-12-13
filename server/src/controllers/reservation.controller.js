@@ -1,0 +1,101 @@
+import mongoose from "mongoose";
+import Reservation from "../models/reservation.model.js";
+import FoodListing from "../models/foodListing.model.js";
+
+export const createReservation = async (req, res) => {
+    let session;
+
+    try {
+        const { foodListingId, quantity } = req.body;
+
+        if (!mongoose.isObjectIdOrHexString(foodListingId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid food listing ID"
+            });
+        }
+
+        if (!Number.isInteger(quantity) || quantity <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Quantity must be a positive integer"
+            });
+        }
+
+        session = await mongoose.startSession();
+
+        let reservation;
+
+        await session.withTransaction(async () => {
+            const existingReservation = await Reservation.findOne({
+                foodListingId,
+                ngoId: req.user.id
+            }).session(session);
+
+            if (existingReservation) {
+                throw new Error("Food already reserved by this NGO");
+            }
+
+            const foodListing = await FoodListing.findOneAndUpdate(
+                {
+                    _id: foodListingId,
+                    availableQuantity: { $gte: quantity },
+                    expiryTime: { $gt: new Date() }
+                },
+                {
+                    $inc: { availableQuantity: -quantity }
+                },
+                {
+                    new: true,
+                    session
+                }
+            );
+
+            if (!foodListing) {
+                throw new Error("Food unavailable, expired or insufficient quantity");
+            }
+
+            reservation = new Reservation({
+                foodListingId,
+                ngoId: req.user.id,
+                quantity
+            });
+
+            await reservation.save({ session });
+        });
+
+        return res.status(201).json({
+            success: true,
+            message: "Food reserved successfully",
+            reservation
+        });
+
+    } catch (error) {
+        if (
+            error.code === 11000 ||
+            error.message === "Food already reserved by this NGO"
+        ) {
+            return res.status(409).json({
+                success: false,
+                message: "Food already reserved by this NGO"
+            });
+        }
+
+        if (error.message === "Food unavailable, expired or insufficient quantity") {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+
+    } finally {
+        if (session) {
+            await session.endSession();
+        }
+    }
+};
