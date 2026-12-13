@@ -158,3 +158,75 @@ export const getReceivedReservations = async (req, res) => {
         });
     }
 };
+
+export const markAsCollected = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.isObjectIdOrHexString(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid reservation ID"
+            });
+        }
+
+        const reservation = await Reservation.findById(id);
+
+        if (!reservation) {
+            return res.status(404).json({
+                success: false,
+                message: "Reservation not found"
+            });
+        }
+
+        const foodListing = await FoodListing.findById(
+            reservation.foodListingId
+        );
+
+        if (!foodListing) {
+            return res.status(404).json({
+                success: false,
+                message: "Food listing not found"
+            });
+        }
+
+        if (foodListing.restaurantId.toString() !== req.user.id) {
+            return res.status(403).json({
+                success: false,
+                message: "You cannot update this reservation"
+            });
+        }
+
+        const updatedReservation = await Reservation.findOneAndUpdate(
+            {
+                _id: id,
+                status: "reserved"
+            },
+            {
+                $set: { status: "collected" }
+            },
+            {
+                new: true
+            }
+        );
+
+        if (!updatedReservation) {
+            return res.status(409).json({
+                success: false,
+                message: "Reservation already collected"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Reservation marked as collected",
+            reservation: updatedReservation
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+};
