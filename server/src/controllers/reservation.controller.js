@@ -127,3 +127,34 @@ export const getMyReservations = async (req, res) => {
         });
     }
 };
+
+export const getReceivedReservations = async (req, res) => {
+    try {
+        const foodListings = await FoodListing.find({
+            restaurantId: req.user.id
+        }).select("_id");
+
+        const foodListingIds = foodListings.map(
+            listing => listing._id
+        );
+
+        const reservations = await Reservation.find({
+            foodListingId: { $in: foodListingIds }
+        })
+        .populate("foodListingId", "foodName pickupAddress expiryTime")
+        .populate("ngoId", "name email")
+        .sort({ createdAt: -1 });
+
+        return res.status(200).json({
+            success: true,
+            count: reservations.length,
+            reservations
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+};
