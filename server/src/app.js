@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
-import authRoutes from "./routes/auth.routes.js"
+import authRoutes from "./routes/auth.routes.js";
+import foodListingRoutes from "./routes/foodListing.routes.js";
 
 const app=express();
 
@@ -8,6 +9,7 @@ app.use(cors());
 app.use(express.json());
 
 app.use("/api/auth",authRoutes);
+app.use("/api/food-listings", foodListingRoutes);
 
 app.get("/api/health", (req,res)=>{
     res.status(200).json({
