@@ -99,3 +99,31 @@ export const createReservation = async (req, res) => {
         }
     }
 };
+
+export const getMyReservations = async (req, res) => {
+    try {
+        const reservations = await Reservation.find({
+            ngoId: req.user.id
+        })
+        .populate({
+            path: "foodListingId",
+            populate: {
+                path: "restaurantId",
+                select: "name"
+            }
+        })
+        .sort({ createdAt: -1 });
+
+        return res.status(200).json({
+            success: true,
+            count: reservations.length,
+            reservations
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+};
