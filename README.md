@@ -16,6 +16,18 @@ The main objective of this project is to reduce food waste
 and make surplus food accessible to organizations that help
 people in need.
 
+## Live Application
+
+Frontend: https://rescue-bite-wheat.vercel.app/
+
+Backend API: https://rescuebite-g34x.onrender.com/api/health
+
+The frontend is deployed on Vercel, the backend on
+Render and the database is hosted on MongoDB Atlas.
+
+Note: The backend uses Render's free hosting plan,
+so the initial request may take longer after inactivity.
+
 ## Features
 
 ### Restaurant
